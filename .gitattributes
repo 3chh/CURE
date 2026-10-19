@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.pdf binary
+*.ckpt binary
+*.ipynb text eol=lf
+src/cure_ood/methods/static/_openood/** -text
+src/cure_ood/methods/testtime/_official/** -text
