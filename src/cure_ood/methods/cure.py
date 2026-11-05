@@ -64,6 +64,9 @@ class CURE(Method):
 
     def finish(self, s, p, stat, covered, p_static, trace, stats, n_cal: int | None = None) -> Output:
         tie = stat
+        if n_cal is not None and self.rule == "cauchy":
+            cap = (n_cal + 2.0) / np.pi
+            tie = np.clip(stat, -cap, cap)
         if not self.fallback:
             return Output(-np.log(p) + 1e-4 * tie, trace, p, stats)
         # Phá hòa: 1e-4·T giữa các mẫu cùng p bão hòa (giới hạn biên); 1e-7·s giữ thứ tự của điểm nền.
