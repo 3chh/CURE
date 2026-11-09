@@ -1,0 +1,26 @@
+run: cifar10_resnet18_ce
+seed: 0
+amp: true
+select: best
+data:
+  imglists: cifar10
+  image_root: images_classic
+  train: train_cifar10
+  val: val_cifar10
+  norm: cifar10
+  size: 32
+  resize: 32
+  cache: true
+  num_workers: 0
+model: {name: resnet18_32x32}
+stages:
+  - name: ce
+    loss: {name: ce}
+    epochs: 100
+    batch_size: 128
+    augment: openood
+    optimizer: {lr: 0.1, momentum: 0.9, weight_decay: 5.0e-4, nesterov: true}
+    schedule: {name: cosine, per: step, min_lr: 1.0e-6}
+export:
+  extract: cifar10_resnet18
+  benchmark: cifar10

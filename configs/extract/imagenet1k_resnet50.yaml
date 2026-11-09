@@ -1,0 +1,17 @@
+backbone: resnet50_in1k
+checkpoint: resnet50_imagenet1k.pth
+options: {amp: true}
+imglists: imagenet
+image_root: images_largescale
+roots: {"texture/": images_classic}
+dedup: true
+output: resnet50_in1k_v15.npz
+batch_size: 128
+num_workers: 6
+sets:
+  id: test_imagenet
+  ssb_hard: test_ssb_hard
+  ninco: test_ninco
+  inaturalist: test_inaturalist
+  textures: test_textures
+  openimage_o: test_openimage_o
