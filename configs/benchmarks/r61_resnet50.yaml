@@ -1,0 +1,14 @@
+name: r61_resnet50
+description: CIFAR-10, official OpenOOD v1.5 ResNet18 checkpoint | self-trained backbone, run r61_resnet50
+backbone: resnet50_32x32 (r61_resnet50)
+features: r61_resnet50.npz
+k: 5
+val_ood: val_tin
+near:
+- cifar100
+- tin
+far:
+- mnist
+- svhn
+- texture
+- places365

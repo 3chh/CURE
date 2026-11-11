@@ -1,0 +1,14 @@
+name: r61_resnet18embed128
+description: CIFAR-10, official OpenOOD v1.5 ResNet18 checkpoint | self-trained backbone, run r61_resnet18embed128
+backbone: resnet18embed_32x32 (r61_resnet18embed128)
+features: r61_resnet18embed128.npz
+k: 2
+val_ood: val_tin
+near:
+- cifar100
+- tin
+far:
+- mnist
+- svhn
+- texture
+- places365
