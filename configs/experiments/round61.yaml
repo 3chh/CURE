@@ -1,0 +1,27 @@
+name: round61
+benchmarks:
+- {name: r61_resnet20_ivf4, base: r61_resnet20, index: {faiss: 'IVF256,Flat', nprobe: 4}, k: aps}
+- {name: r61_mobilenetv2_ivf4, base: r61_mobilenetv2, index: {faiss: 'IVF256,Flat', nprobe: 4}, k: aps}
+- {name: r61_resnet18_s0_ivf4, base: r61_resnet18_s0, index: {faiss: 'IVF256,Flat', nprobe: 4}, k: aps}
+- {name: r61_resnet18_s1_ivf4, base: r61_resnet18_s1, index: {faiss: 'IVF256,Flat', nprobe: 4}, k: aps}
+- {name: r61_resnet18_s2_ivf4, base: r61_resnet18_s2, index: {faiss: 'IVF256,Flat', nprobe: 4}, k: aps}
+- {name: r61_resnet18embed128_ivf4, base: r61_resnet18embed128, index: {faiss: 'IVF256,Flat', nprobe: 4}, k: aps}
+- {name: r61_resnet50_ivf4, base: r61_resnet50, index: {faiss: 'IVF256,Flat', nprobe: 4}, k: aps}
+- {name: r61_resnet18_logitnorm_ivf4, base: r61_resnet18_logitnorm, index: {faiss: 'IVF256,Flat', nprobe: 4}, k: aps}
+- {name: r61_dinov2_ivf4, base: cifar10_dinov2, index: {faiss: 'IVF256,Flat', nprobe: 4}, k: aps}
+pis: [0.05, 0.2, 0.5]
+seeds: [0, 1, 2]
+methods:
+  knn: {}
+  cure: {}
+  cure_oebh_b1: {method: cure, certifier: online_ebh, batch: 1}
+  oodd: {method: oodd, gallery: approx}
+  adaodd: {}
+  warden: {}
+  age_queue: {method: age_queue, ttl: 512}
+decision_alphas: [0.05, 0.1]
+output: results
+report:
+  reference: knn
+  ranking: [knn, cure, cure_oebh_b1, oodd, adaodd, warden, age_queue]
+  labels: {knn: kNN, cure: CURE e-BH B=128, cure_oebh_b1: '**CURE** online e-BH B=1', oodd: OODD, adaodd: AdaODD*, warden: WARDEN*, age_queue: AgeQueue}
