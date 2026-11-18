@@ -27,3 +27,4 @@ Thumbs.db
 *.bak
 
 !/checkpoints/resnet20_cifar10.ckpt
+!/CURE.pdf
