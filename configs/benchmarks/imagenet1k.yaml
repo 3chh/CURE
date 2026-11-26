@@ -1,0 +1,9 @@
+name: imagenet1k
+backbone: resnet50_in1k (torchvision, checkpoint OpenOOD v1.5)
+features: in1k_query.npz
+gallery_shards: feats_*.npy
+k: aps
+val_ood: val_oi
+near: [ssb_hard, ninco]
+far: [inaturalist, textures, openimage_o]
+stream_salt: [1000]

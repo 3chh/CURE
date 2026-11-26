@@ -1,0 +1,14 @@
+backbone: resnet18_224x224
+checkpoint: resnet18_imagenet200.ckpt
+imglists: imagenet200
+image_root: images_largescale
+roots: {"texture/": images_classic}
+skip_missing: true
+output: resnet18_in200_v15.npz
+batch_size: 128
+num_workers: 4
+sets:
+  id: test_imagenet200
+  ssb_hard: test_ssb_hard
+  ninco: test_ninco
+  textures: test_textures

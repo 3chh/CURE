@@ -1,55 +1,90 @@
 # CURE: Dynamic Memory Curation via Retroactive Eviction for Test-Time OOD Detection
 
-## Problem
+Test-time out-of-distribution (OOD) detection models maintain a deployment memory to adapt to distribution shifts. Standard test-time approaches admit samples immediately upon arrival, risking self-poisoning when ID false alarms contaminate memory.
 
-Test-time out-of-distribution (OOD) detectors keep a memory of samples observed during deployment and score new inputs against it. Most of these methods decide at arrival time whether a sample enters memory. They make that decision from the sample's own score, and they never revisit it. When an in-distribution sample is admitted by mistake, it stays in memory and biases every later decision. We refer to this failure as self-poisoning. Because of it, a memory-based detector can end up less reliable than a static detector that has no memory.
+CURE resolves self-poisoning by decoupling immediate scoring from delayed memory admission. Arrivals are scored via a frozen static detector and held in a non-scoring quarantine buffer. A label-free Beta-Binomial witness test under false discovery rate control (cohort e-BH for batches, anytime e-LOND for online streams) certifies true anomalies into the Curated Dynamic Memory (CDM) and retroactively evicts uncertified false alarms. Scoring combines the static baseline with memory affinity via Cauchy combination, falling back to static detection whenever the CDM is empty.
 
-## Approach
+Full methodology, theoretical guarantees, and empirical analyses are documented in [CURE.pdf](CURE.pdf).
 
-CURE decouples two decisions: how a sample is scored, and whether it is remembered. Incoming samples are scored with a calibrated static detector, and each one is also placed in a quarantine buffer that does not affect scoring. Later, once more of the stream has been observed, CURE re-examines each buffered sample with a label-free statistical test. Samples whose evidence holds up are promoted to long-term memory, and all others are evicted retroactively. Stored entries contribute to scoring only while recent observations still support them. The memory signal is combined with the static score through a calibrated combination. If no supported entry exists, the detector falls back to the static score, so memory adds information without being able to silently degrade the detector.
+## Thesis Benchmark Summary
 
-## Contents
+Across 81 evaluation groups and 810 ten-seed deployment streams on OpenOOD v1.5 benchmarks (CIFAR-10, CIFAR-100, and ImageNet-200):
+- **Detection Quality**: 93.19% AUROC, 24.02% FPR95
+- **Safety Guarantee**: 0/81 group harm (zero performance regression against static reference)
+- **Memory Integrity**: 4.83% micro DCR (Dynamic Contamination Rate)
+
+## Installation
+
+```bash
+git clone https://github.com/3chh/CURE.git
+cd CURE
+pip install -e .
+
+# Optional dependencies:
+pip install -e ".[extract]"  # Feature extraction (torchvision, pillow)
+pip install -e ".[edge]"     # Approximate gallery search (faiss-cpu)
+```
+
+Python ≥ 3.10 and PyTorch ≥ 2.1 are supported across Linux, macOS, and Windows (CPU and CUDA GPU).
+
+## Data & Hugging Face Auto-Download
+
+Pre-extracted feature files and model checkpoints are hosted on Hugging Face Hub (`3chh/cure-data`, `3chh/cure-checkpoints`). When a required file is missing locally, CURE downloads it automatically to `HF_HOME`:
+
+```bash
+export HF_TOKEN=hf_...  # Set your Hugging Face read-only token
+```
+
+Automatic downloading is enabled by default (`CURE_HF_AUTO=1`). Set `CURE_HF_AUTO=0` to work strictly offline.
+
+## Quickstart
+
+### Command-Line Interface
+
+```bash
+cure-ood list                  # List registered methods and benchmarks
+cure-ood run quick             # Single-stream smoke test (~1 minute)
+cure-ood run main              # Full 81-group evaluation matrix
+cure-ood report main           # Generate Markdown report and summary JSON
+```
+
+### Python API
+
+```python
+from cure_ood.data import Benchmark
+from cure_ood.methods import build
+from cure_ood.eval.metrics import detection_metrics
+
+# Load benchmark and construct evaluation stream
+bench = Benchmark.load("cifar10")
+stream = bench.stream("svhn", pi=0.20, seed=0)
+
+# Evaluate CURE detector
+cure = build("cure").fit(bench)
+output = cure.score(stream)
+metrics = detection_metrics(stream.y, output.scores)
+print(f"AUROC: {metrics['auroc']*100:.2f}%, FPR95: {metrics['fpr95']*100:.2f}%")
+
+# Streaming session (batch-by-batch deployment)
+session = build("cure", batch=128).fit(bench).session()
+step_output = session.step(stream.feats[:128])
+```
+
+## Repository Structure
 
 ```
-papers/
-├── literature_review.xlsx   structured review of the method papers
-└── <group folders>/         reviewed papers, one folder per group
-slides/
-└── CURE_slides.pdf          problem, related work, method, pipeline and data
-eda/
-└── EDA_Benchmark_OpenOOD.ipynb   exploratory analysis of the OpenOOD v1.5 benchmark
+CURE/
+├── CURE.pdf               # Full thesis publication
+├── checkpoints/           # Trained model checkpoints (e.g. ResNet-20 CIFAR-10)
+├── configs/               # Benchmark, experiment, and training configurations
+│   ├── benchmarks/        # Dataset definitions and APS K* specifications
+│   ├── experiments/       # Evaluation protocols (main, ablation, realtime)
+│   ├── extract/           # Feature extraction parameters
+│   ├── train/             # Backbone training pipelines
+│   └── oodd_t_out.json    # OODD official T-out mappings
+├── notebooks/
+│   └── EDA_Benchmark_OpenOOD.ipynb  # Benchmark exploratory data analysis
+├── papers/                # Literature review spreadsheet & 56 reference PDFs
+└── src/
+    └── cure_ood/          # Core package: ops, stats, data, methods, eval, cli
 ```
-
-Each spreadsheet entry has the following columns:
-
-| Column | Description |
-|---|---|
-| No. | Entry number, `<group>.<index>` |
-| Paper | Full title |
-| Authors | First author, et al. |
-| Year / venue | Publication venue and year |
-| Source | Link to the official version or arXiv |
-| Dataset & setting | Data, benchmarks and experimental setting used in the paper |
-| Methodology | How the method works, with its key parameters |
-| Results | Main quantitative results reported in the paper, with table or figure references |
-| Strengths | What the method does well, as reported by the paper |
-| Limitations | Weaknesses stated by the authors or visible from the design |
-| Gaps | What the paper leaves open |
-
-PDF files are named after their entry number in the spreadsheet. For example, `papers/4_.../4.1_OODD_CVPR2025.pdf` corresponds to entry 4.1.
-
-| # | Group | Papers |
-|---|---|---|
-| 1 | Static OOD detectors | 10 |
-| 2 | VLM-based OOD detection and caches | 4 |
-| 3 | Test-time adaptation | 6 |
-| 4 | Test-time OOD detection with dynamic memory | 7 |
-| 5 | Reinforced retention on streams and buffer purification | 11 |
-| 6 | Self-poisoning and defenses | 6 |
-| 7 | Statistical testing methods used by CURE | 8 |
-| | **Method papers (spreadsheet)** | **52** |
-| 8 | Benchmarks and evaluation | 4 |
-
-Group 8 is not part of the method review. It covers the benchmark and OOD data used in the experiments (OpenOOD v1.5, ImageNet-O) and the motivation for the evaluation protocol (base-rate effects, precision-recall versus ROC).
-
-The PDFs are provided for research reference only; copyright remains with the original authors and publishers.
