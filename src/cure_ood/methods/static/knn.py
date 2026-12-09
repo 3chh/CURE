@@ -33,7 +33,7 @@ class KNNSession(Session):
 
 def select_k(bench, grid=K_GRID) -> tuple[int, float]:
     if not bench.val_ood:
-        raise ValueError(f"{bench.name}: ko có val_ood để chọn K")
+        raise ValueError(f"{bench.name}: không có val_ood để chọn K")
     p, auroc = aps_select(lambda f, z, K: -kth_sim(l2(f), bench.G, K), {"K": grid},
                           (bench.cal_feats, None), bench.val_ood_data())
     return p["K"], auroc

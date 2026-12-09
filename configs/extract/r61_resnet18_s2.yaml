@@ -1,5 +1,5 @@
 backbone: resnet18_32x32
-checkpoint: /kaggle/working/results/train/r61_resnet18_s2/best.ckpt
+checkpoint: results/train/r61_resnet18_s2/best.ckpt
 options:
   norm: cifar10
 imglists: cifar10

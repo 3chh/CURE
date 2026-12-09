@@ -10,7 +10,7 @@ LOSSES: dict[str, Callable[..., Objective]] = {}
 
 class Objective(nn.Module):
     views = 1
-    frozen_backbone = False  # True: chỉ huấn luyện model.fc, thân ở chế độ eval và ko lan truyền gradient
+    frozen_backbone = False  # True: chỉ huấn luyện model.fc, thân ở chế độ eval và không lan truyền gradient
 
 def register_loss(name: str):
     def deco(cls):

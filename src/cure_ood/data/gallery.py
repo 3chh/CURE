@@ -71,7 +71,7 @@ def build_index(G: np.ndarray, spec: dict | None, labels: np.ndarray | None = No
         dtype = {"fp32": torch.float32, "bf16": torch.bfloat16}[spec.pop("precision", "fp32")]
         index = ExactIndex(G, dtype)
     if spec:
-        raise ValueError(f"tham số chỉ mục ko hiểu: {sorted(spec)}")
+        raise ValueError(f"tham số chỉ mục không hiểu: {sorted(spec)}")
     return index
 
 class Shards:
@@ -85,7 +85,7 @@ class Shards:
     @cached_property
     def labels(self) -> np.ndarray:
         if not self._labels:
-            raise ValueError("gallery theo mảnh ko có file nhãn: cần cho prototypes")
+            raise ValueError("gallery theo mảnh không có file nhãn: cần cho prototypes")
         return np.concatenate([np.load(p) for p in self._labels])
 
     def chunks(self, size: int = 100_000):
@@ -146,5 +146,5 @@ def build_index_shards(sh: Shards, spec: dict | None):
         return _faiss_from_shards(sh, spec.pop("faiss"), spec.pop("ef_search", None), spec.pop("nprobe", None))
     dtype = {"fp32": torch.float32, "bf16": torch.bfloat16}[spec.pop("precision", "fp32")]
     if spec:
-        raise ValueError(f"tham số chỉ mục ko hiểu: {sorted(spec)}")
+        raise ValueError(f"tham số chỉ mục không hiểu: {sorted(spec)}")
     return _exact_from_shards(sh, dtype)

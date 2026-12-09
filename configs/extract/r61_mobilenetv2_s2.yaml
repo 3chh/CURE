@@ -1,4 +1,3 @@
-
 backbone: mobilenetv2_32x32
 checkpoint: results/train/r61_mobilenetv2_s2/best.ckpt
 options:

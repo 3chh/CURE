@@ -10,7 +10,7 @@ Full methodology, theoretical guarantees, and empirical analyses are documented 
 
 Across 81 evaluation groups and 810 ten-seed deployment streams on OpenOOD v1.5 benchmarks (CIFAR-10, CIFAR-100, and ImageNet-200):
 - **Detection Quality**: 93.19% AUROC, 24.02% FPR95
-- **Safety Guarantee**: 0/81 group harm (zero performance regression against static reference)
+- **Harm Control**: 0/81 groups harmed (no group loses more than 0.5 pp AUROC against the static kNN reference; worst group −0.44 pp)
 - **Memory Integrity**: 4.83% micro DCR (Dynamic Contamination Rate)
 
 ## Installation
@@ -21,11 +21,11 @@ cd CURE
 pip install -e .
 
 # Optional dependencies:
-pip install -e ".[extract]"  # Feature extraction (torchvision, pillow)
+pip install -e ".[extract]"  # Feature extraction from images (pillow)
 pip install -e ".[edge]"     # Approximate gallery search (faiss-cpu)
 ```
 
-Python ≥ 3.10 and PyTorch ≥ 2.1 are supported across Linux, macOS, and Windows (CPU and CUDA GPU).
+Python ≥ 3.10 and PyTorch ≥ 2.3 are supported across Linux, macOS, and Windows. CURE, kNN, and the test-time baselines run on CPU or CUDA; the post-hoc baselines vendored from OpenOOD (MSP, Energy, ViM, ...) require a CUDA GPU.
 
 ## Data & Hugging Face Auto-Download
 
@@ -44,8 +44,8 @@ Automatic downloading is enabled by default (`CURE_HF_AUTO=1`). Set `CURE_HF_AUT
 ```bash
 cure-ood list                  # List registered methods and benchmarks
 cure-ood run quick             # Single-stream smoke test (~1 minute)
-cure-ood run main              # Full 81-group evaluation matrix
-cure-ood report main           # Generate Markdown report and summary JSON
+cure-ood run master10_81       # Thesis main table: 81 groups x 10 seeds = 810 streams
+cure-ood report master10_81    # Generate Markdown report and summary JSON
 ```
 
 ### Python API
@@ -74,7 +74,7 @@ step_output = session.step(stream.feats[:128])
 
 ```
 CURE/
-├── CURE.pdf               # Full thesis publication
+├── CURE.pdf               # Full thesis
 ├── checkpoints/           # Trained model checkpoints (e.g. ResNet-20 CIFAR-10)
 ├── configs/               # Benchmark, experiment, and training configurations
 │   ├── benchmarks/        # Dataset definitions and APS K* specifications

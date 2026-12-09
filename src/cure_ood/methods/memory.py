@@ -4,7 +4,6 @@ from dataclasses import dataclass, field
 
 import numpy as np
 import torch
-from scipy.stats import binom
 
 from ..ops import DEVICE
 from ..stats import Certifier
@@ -26,8 +25,8 @@ class MemoryRun:
                 "certified": self.certified, "evicted": self.evicted}
 
 @torch.inference_mode()
-def run_memory(x, base, passes, shadow, *, batch=128, capacity=512, k_mem=5, ttl=None, certifier: Certifier | None = None,
-               queue_in_memory=True, wake=None, k_shadow=10, calib=None) -> MemoryRun:
+def run_memory(x, base, *, batch=128, capacity=512, k_mem=5, ttl=None, certifier: Certifier | None = None,
+               queue_in_memory=True, calib=None) -> MemoryRun:
     n = len(x)
     xt = torch.as_tensor(x, device=DEVICE)
     queue, cdm = np.empty(0, np.int64), []
@@ -36,9 +35,7 @@ def run_memory(x, base, passes, shadow, *, batch=128, capacity=512, k_mem=5, ttl
         cal_x, cal_b = torch.as_tensor(calib[0], device=DEVICE), np.asarray(calib[1], np.float32)
         cal_sorted = np.sort(-cal_b)
         run.pvals = np.empty(n, np.float64)
-    if wake is not None:
-        sh_t = torch.as_tensor(shadow, device=DEVICE)
-    prev = None  # (mem, mem_x, t_cal, ref): bộ nhớ ko đổi giữa hai batch thì ko tính lại C x bộ nhớ (B nhỏ)
+    prev = None  # (mem, mem_x, t_cal, ref): bộ nhớ không đổi giữa hai batch thì không tính lại C x bộ nhớ (B nhỏ)
     for s in range(0, n, batch):
         e = min(n, s + batch)
         if ttl is not None:
@@ -56,9 +53,7 @@ def run_memory(x, base, passes, shadow, *, batch=128, capacity=512, k_mem=5, ttl
         # Thứ tự trong hàng chờ quyết định mẫu nào còn trong CDM sau khi cắt: giữ đúng argpartition.
         queue = cand[np.argpartition(base[cand], keep - 1)[:keep]]
         active = np.asarray(cdm, np.int64)
-        if wake is not None and len(active):
-            active = _awake(xt, sh_t, active, passes, s, e, wake, k_shadow, len(shadow))
-        mem = np.unique(np.concatenate((queue, active))) if queue_in_memory else np.unique(active)
+        mem =np.unique(np.concatenate((queue, active))) if queue_in_memory else np.unique(active)
         if len(mem) == 0:
             run.scores[s:e] = -base[s:e]
             if calib is not None:
@@ -74,7 +69,7 @@ def run_memory(x, base, passes, shadow, *, batch=128, capacity=512, k_mem=5, ttl
         run.trace.append((s, mem.copy()))
         if calib is None:
             continue
-        # Thống kê của mẫu luồng bỏ tự-khớp để hoán đổi được với C (C ko bao giờ nằm trong bộ nhớ).
+        # Thống kê của mẫu luồng bỏ tự-khớp để hoán đổi được với C (C không bao giờ nằm trong bộ nhớ).
         own = torch.as_tensor(mem[None, :] == np.arange(s, e)[:, None], device=DEVICE)
         aff_ex = torch.where(own, torch.tensor(-4.0, device=DEVICE), sims).topk(k, dim=1).values[:, -1].cpu().numpy()
         if prev[2] is None:
@@ -82,17 +77,6 @@ def run_memory(x, base, passes, shadow, *, batch=128, capacity=512, k_mem=5, ttl
             t_cal = -(cal_b - aff_c)
             prev = (*prev[:2], t_cal, np.sort(t_cal))
         t_test, t_cal, ref = -(base[s:e] - aff_ex), prev[2], prev[3]
-        run.mem_cal.append((s, e, t_cal))  # cùng một mảng khi bộ nhớ ko đổi: conformal_combine dựa vào đó để ko tính lại
+        run.mem_cal.append((s, e, t_cal))  # cùng một mảng khi bộ nhớ không đổi: conformal_combine dựa vào đó để không tính lại
         run.pvals[s:e] = (1 + len(ref) - np.searchsorted(ref, t_test, side="left")) / (len(ref) + 1)
     return run
-
-def _awake(xt, sh_t, active, passes, s, e, wake, k_shadow, m):
-    window, level = wake
-    rec = np.arange(max(0, s - window), e)
-    rec = rec[passes[rec]]
-    if len(rec) == 0:
-        return active[:0]
-    rad = (xt[active] @ sh_t.T).topk(k_shadow, dim=1).values[:, -1]
-    hits = ((xt[active] @ xt[rec].T) >= rad[:, None]) & torch.as_tensor(rec[None, :] != active[:, None], device=DEVICE)
-    h = hits.sum(1).cpu().numpy()
-    return active[binom.sf(h - 1, len(rec), k_shadow / (m + 1)) <= level]

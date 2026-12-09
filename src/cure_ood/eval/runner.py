@@ -17,7 +17,7 @@ CONFIG_DIR = Path(__file__).resolve().parents[3] / "configs" / "experiments"
 @dataclass
 class Experiment:
     name: str
-    benchmarks: list[str | dict]  # tên, hoặc biến thể {name, base, ...ghi đè} (vd đổi chỉ mục gallery)
+    benchmarks: list[str | dict]  # tên, hoặc biến thể {name, base, ...ghi đè} (ví dụ đổi chỉ mục gallery)
     methods: dict[str, dict]  # nhãn → {method: tên đăng ký (mặc định = nhãn), ...tham số}
     pis: list[float] = field(default_factory=lambda: [0.05, 0.2, 0.5])
     seeds: list[int] = field(default_factory=lambda: [0, 1, 2])
@@ -60,12 +60,12 @@ def run(exp: Experiment, benchmarks=None, domains=None, methods=None, log=print,
             if dom not in bench.domains:
                 continue
             path = exp.out_dir / f"{bench.name}__{dom}.jsonl"
-            rows = [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+            rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
             done = {(r["pi"], r["seed"]): r for r in rows}
             for pi in exp.pis:
                 for seed in exp.seeds:
                     row = done.get((pi, seed))
-                    # force: tính lại các phương pháp đã chọn (vd sau khi thêm chỉ số mới), giữ nguyên phương pháp khác.
+                    # force: tính lại các phương pháp đã chọn (ví dụ sau khi thêm chỉ số mới), giữ nguyên phương pháp khác.
                     todo = [a for a in arms if force or row is None or a not in row["metrics"]]
                     if not todo:
                         continue

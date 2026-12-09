@@ -32,16 +32,16 @@ def base_scores(stream, base: str):
 @register("cure")
 class CURE(Method):
     def __init__(self, base="knn", window=256, batch=128, capacity=512, k_mem=5, k_shadow=10, screen_q=0.2,
-                 certifier="ebh", alpha=0.2, rule="cauchy", w_mem=1.0, wake=None, memory="cdm", fallback=True):
+                 certifier="ebh", alpha=0.2, rule="cauchy", w_mem=1.0, memory="cdm", fallback=True):
         self.base, self.window, self.batch, self.capacity = base, window, batch, capacity
         self.k_mem, self.k_shadow, self.screen_q = k_mem, k_shadow, screen_q
         self.certifier, self.alpha, self.rule, self.w_mem = certifier, alpha, rule, w_mem
-        self.wake, self.memory, self.fallback = wake, memory, fallback
+        self.memory, self.fallback = memory, fallback
         self.requires_logits = base != "knn"
 
     def memory_channel(self, stream):
         key = ("cure_mem", self.window, self.batch, self.capacity, self.k_mem, self.k_shadow, self.screen_q,
-               self.certifier, self.alpha, str(self.wake), self.memory)
+               self.certifier, self.alpha, self.memory)
         if key not in stream.cache:
             ctx = knn_context(stream, self.screen_q)
             cnt, npass = excess_counts(stream.x, ctx.passes, ctx.shadow, self.k_shadow, self.window)
@@ -50,10 +50,8 @@ class CURE(Method):
             cert = (oracle_certifier(stream.y) if self.certifier == "oracle_labels"
                     else CERTIFIERS[self.certifier](p_e, alpha=self.alpha))
             stream.cache[key] = run_memory(
-                stream.x, ctx.b, ctx.passes, ctx.shadow, batch=self.batch, capacity=self.capacity, k_mem=self.k_mem,
-                ttl=self.window, certifier=cert,
-                queue_in_memory=self.memory != "cdm", wake=tuple(self.wake) if self.wake else None,
-                k_shadow=self.k_shadow, calib=(stream.bench.C, ctx.cb))
+                stream.x, ctx.b, batch=self.batch, capacity=self.capacity, k_mem=self.k_mem, ttl=self.window,
+                certifier=cert, queue_in_memory=self.memory != "cdm", calib=(stream.bench.C, ctx.cb))
         return stream.cache[key]
 
     def score(self, stream):
@@ -79,8 +77,8 @@ class CURE(Method):
 class CURESession(Session):
     def __init__(self, m: CURE):
         super().__init__()
-        if m.certifier not in RULES or m.memory != "cdm" or m.wake:
-            raise ValueError("Phiên trực tuyến của CURE cần memory=cdm, ko wake, certifier ebh | elond | all")
+        if m.certifier not in RULES or m.memory != "cdm":
+            raise ValueError(f"Phiên trực tuyến của CURE cần memory=cdm và certifier thuộc {sorted(RULES)}")
         self.m, B = m, m.bench
         self.cb, self.tau, shadow = knn_reference(B, m.screen_q)
         # Chuẩn hóa lại như excess_counts để bán kính và độ tương tự của hậu kiểm khớp score().
@@ -127,7 +125,7 @@ class CURESession(Session):
                 self.cdm_view = (self.cdm_idx[order], mem_x, aff_c)
             mem, mem_x, aff_c = self.cdm_view
             k = min(m.k_mem, len(mem))
-            # CDM chỉ chứa mẫu đã hậu kiểm nên ko có mẫu của batch này: ko cần bỏ tự-khớp.
+            # CDM chỉ chứa mẫu đã hậu kiểm nên không có mẫu của batch này: không cần bỏ tự-khớp.
             aff = (xt @ mem_x.T).topk(k, dim=1).values[:, -1].cpu().numpy()
             t_test, t_cal = -(s0 - aff), -(self.cb - aff_c)
             p_mem = rank_p(t_test, t_cal)

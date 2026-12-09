@@ -14,16 +14,8 @@ HEADERS = {"auroc": "AUROC", "aupr_in": "AUPR-In", "aupr_out": "AUPR-Out", "fpr9
 MEMORY_STATS = ("cdm_mean", "coverage", "certified", "evicted")
 
 def load_rows(out_dir: Path, benchmarks=None) -> list[dict]:
-    rows = [json.loads(l) for f in sorted(Path(out_dir).glob("*.jsonl")) for l in f.read_text(encoding="utf-8").splitlines()]
+    rows = [json.loads(line) for f in sorted(Path(out_dir).glob("*.jsonl")) for line in f.read_text(encoding="utf-8").splitlines()]
     return [r for r in rows if benchmarks is None or r["benchmark"] in benchmarks]
-
-def apply_select(rows, select: dict):
-    for label, cands in (select or {}).items():
-        for r in rows:
-            have = [c for c in cands if c in r["metrics"]]
-            if have:
-                r["metrics"][label] = r["metrics"][max(have, key=lambda c: r["metrics"][c]["auroc"])]
-    return rows
 
 def group(rows) -> dict:
     g = defaultdict(list)
@@ -134,7 +126,6 @@ def realtime_table(A, arms, ref) -> dict:
     return {"n_groups": len(keys), "arms": rec}
 
 def build_report(rows, cfg: dict) -> dict:
-    rows = apply_select(rows, cfg.get("select"))
     A = group(rows)
     ref = cfg.get("reference", "knn")
     res = {"n_streams": len(rows), "families": {}, "breakdowns": {}}

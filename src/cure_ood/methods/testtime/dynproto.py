@@ -33,7 +33,7 @@ def within_variance(s: np.ndarray, th: float, weighted: bool) -> float:
         return np.inf
     if weighted:  # compute_os_variance của OWTTT: phương sai trong nhóm có trọng số (Otsu)
         return (len(lo) * lo.var() + len(hi) * hi.var()) / len(s)
-    return lo.var() + hi.var()  # Eq. 5 đúng như in: tổng hai phương sai, ko trọng số
+    return lo.var() + hi.var()  # Eq. 5 đúng như in: tổng hai phương sai, không trọng số
 
 def adaptive_alpha(s: np.ndarray, rule: str = "owttt") -> float:
     crit = [within_variance(s, th, rule == "owttt") for th in ALPHA_GRID]
@@ -89,7 +89,7 @@ class DynProto(Method):
             elif t < self.t_cold:
                 admit = msp[s:e] < self.theta
             else:
-                admit = np.zeros(e - s, bool)  # dòng 8: hết cold start mà cache rỗng thì ko còn đường nạp
+                admit = np.zeros(e - s, bool)  # dòng 8: hết cold start mà cache rỗng thì không còn đường nạp
             changed = set()
             for j in np.flatnonzero(admit):
                 caches[yhat[s + j]].append(s + j)

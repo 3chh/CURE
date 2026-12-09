@@ -38,7 +38,7 @@ def conformal_combine(static_test, static_cal, mem_p, mem_cal, n, rule="cauchy",
     last, t_cal = None, None
     for s, e, c_mem in mem_cal:
         t_test = combine([ps_test[s:e], mem_p[s:e]], [1.0, w_mem], rule, upper_eps=upper_eps)
-        if c_mem is not last:  # run_memory trả lại đúng mảng cũ khi bộ nhớ ko đổi
+        if c_mem is not last:  # run_memory trả lại đúng mảng cũ khi bộ nhớ không đổi
             t_cal, last = combine([ps_cal, loo_p(c_mem)], [1.0, w_mem], rule, upper_eps=upper_eps), c_mem
         out[s:e], stat[s:e], covered[s:e] = rank_p(t_test, t_cal), t_test, True
     return out, stat, covered

@@ -65,7 +65,7 @@ def kth_dist(q: np.ndarray, g: np.ndarray, k: int, chunk: int = 2048) -> np.ndar
 class WARDEN(Method):
     def __init__(self, a=0.1, delta=0.1, alpha=0.1, batch=128, cap=512, k=None, whiten=True,
                  cdc_window=1024, eta=0.05, lam=0.5):
-        # batch = 128 theo giao thức của ta (bài: K = 64); cap, k, cdc_window bài ko nêu số.
+        # batch = 128 theo giao thức của ta (bài: K = 64); cap, k, cdc_window bài không nêu số.
         self.a, self.delta, self.alpha, self.batch, self.cap = a, delta, alpha, batch, cap
         self.k, self.whiten, self.cdc_window, self.eta, self.lam = k, whiten, cdc_window, eta, lam
 
@@ -77,11 +77,11 @@ class WARDEN(Method):
 
     def fit(self, bench):
         self.bench = bench
-        self._k = self.k or bench.k
+        self._k = self.k or bench.k_knn
         if self.whiten:
             self._mu, self._W = ledoit_wolf_whitener(l2(bench.train_feats))
         self._G = self._embed(bench.train_feats)
-        self._R = self._embed(bench.cal_feats)  # reserve đóng băng: ID giữ lại, ko nằm trong gallery
+        self._R = self._embed(bench.cal_feats)  # reserve đóng băng: ID giữ lại, không nằm trong gallery
         self._res_score = kth_dist(self._R, self._G, self._k)
         return self
 
@@ -118,7 +118,7 @@ class WARDEN(Method):
                 flag_cdc[idx], flag_cdc_half[idx] = s[idx] > tau, s[idx] > tau_h
             else:  # chưa có cửa sổ: dùng ngưỡng tĩnh của reserve
                 flag_cdc[idx], flag_cdc_half[idx] = p_base[idx] <= self.alpha, p_base[idx] <= half
-            # Nạp: bằng chứng chỉ đọc reserve và scorer đóng băng, ko đọc từ điển.
+            # Nạp: bằng chứng chỉ đọc reserve và scorer đóng băng, không đọc từ điển.
             new = idx[ebh_admit(p_base[idx], self.delta, self.a)]
             if len(new):
                 admitted.append(new)

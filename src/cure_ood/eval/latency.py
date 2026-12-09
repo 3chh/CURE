@@ -33,7 +33,7 @@ def queue_latency(step_s: np.ndarray, batch: int, n: int, rate: float) -> np.nda
 
 def timed_session(method: Method, stream, batch: int, rates=BUDGETS_FPS) -> tuple[Output, dict]:
     z = stream.logits if method.requires_logits else None
-    # Một step bỏ đi trên phiên riêng: khởi tạo CUDA/cuBLAS và tải gallery ko tính vào lần đo.
+    # Một step bỏ đi trên phiên riêng: khởi tạo CUDA/cuBLAS và tải gallery không tính vào lần đo.
     method.session(stream.domain).step(stream.feats[:batch], None if z is None else z[:batch])
     times = []
 
@@ -55,7 +55,7 @@ def timed_session(method: Method, stream, batch: int, rates=BUDGETS_FPS) -> tupl
     return out, res
 
 def backbone_latency(extract_cfg: str, batch_sizes=(1, 32, 128), n_images=2048, warmup=3) -> dict:
-    # Nhập muộn: torchvision/PIL thuộc gói phụ `extract`, runner nhập module này cả khi ko có chúng.
+    # Nhập muộn: torchvision/PIL thuộc gói phụ `extract`, runner nhập module này cả khi không có chúng.
     from ..backbones import build_backbone
     from ..data.extract import CONFIG_DIR as EXTRACT_DIR
     from ..data.extract import ListSet, env_dir, load_rows
@@ -84,14 +84,14 @@ def backbone_latency(extract_cfg: str, batch_sizes=(1, 32, 128), n_images=2048, 
 def method_latency(bench: Benchmark, methods: dict, domain: str, pi: float, seed: int) -> dict:
     import psutil
     stream = bench.stream(domain, pi, seed)
-    _ = stream.x, stream.feats, stream.logits  # nạp trước để ko tính vào thời gian phương pháp
+    _ = stream.x, stream.feats, stream.logits  # nạp trước để không tính vào thời gian phương pháp
     proc, out = psutil.Process(os.getpid()), {}
     for label, spec in methods.items():
         spec = dict(spec or {})
         m = build(spec.pop("method", label), **spec)
         if m.supports(bench):
             continue
-        stream.cache.clear()  # ko cho phương pháp sau dùng lại kNN/kênh bộ nhớ đã tính
+        stream.cache.clear()  # không cho phương pháp sau dùng lại kNN/kênh bộ nhớ đã tính
         if torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
         rss0 = proc.memory_info().rss

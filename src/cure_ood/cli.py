@@ -46,7 +46,6 @@ def main(argv=None):
         build("knn")  # nạp registry
         for name, cls in sorted(REGISTRY.items()):
             print(f"{name:22s} {'(cần logit)' if cls.requires_logits else ''}")
-        print("Nguồn và độ trung thành của từng phương pháp: README.md, mục Methods.")
         print("benchmarks:", ", ".join(sorted(f.stem for f in CONFIG_DIR.glob("*.yaml"))))
         return
     exp = Experiment.load(a.experiment)

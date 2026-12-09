@@ -13,8 +13,8 @@ REGISTRY: dict[str, type[Method]] = {}
 @dataclass
 class Output:
     scores: np.ndarray  # điểm OOD, lớn = lạ
-    memory: list | None = None  # (đầu batch, chỉ số mẫu trong bộ nhớ dùng để chấm) cho DCR; None = ko có bộ nhớ
-    pvalues: np.ndarray | None = None  # p conformal cuối (hiệu chuẩn trên C); None = phương pháp ko cho p
+    memory: list | None = None  # (đầu batch, chỉ số mẫu trong bộ nhớ dùng để chấm) cho DCR; None = không có bộ nhớ
+    pvalues: np.ndarray | None = None  # p conformal cuối (hiệu chuẩn trên C); None = phương pháp không cho p
     memory_stats: dict | None = None  # thống kê hoạt động CDM của luồng (MemoryRun.activity)
 
     @classmethod
@@ -25,14 +25,14 @@ class Output:
 
     def decide(self, alpha: float) -> np.ndarray:
         if self.pvalues is None:
-            raise ValueError("Phương pháp này ko trả p-value")
+            raise ValueError("Phương pháp này không trả p-value")
         return self.pvalues <= alpha
 
 class Method:
     requires_logits: ClassVar[bool] = False
 
     def supports(self, bench: Benchmark) -> str | None:
-        return "benchmark ko có logit" if self.requires_logits and not bench.has_logits else None
+        return "benchmark không có logit" if self.requires_logits and not bench.has_logits else None
 
     def fit(self, bench: Benchmark) -> Method:
         self.bench = bench

@@ -32,9 +32,9 @@ class Benchmark:
     calibration: str = "id_val"
     id_test: str = "id_test"
     val_ood: str | None = None  # OOD proxy cho APS (chọn siêu tham số tĩnh)
-    split: dict | None = None  # giao thức tách khi bộ ID ko có tập train (ImageNet-200)
+    split: dict | None = None  # giao thức tách khi bộ ID không có tập train (ImageNet-200)
     stream_salt: list[int] = field(default_factory=list)
-    gallery_shards: str | None = None  # glob các file .npy của gallery lớn (vd ImageNet-1k), đọc theo mảnh
+    gallery_shards: str | None = None  # glob các file .npy của gallery lớn (ví dụ ImageNet-1k), đọc theo mảnh
     index: dict | None = None  # chỉ mục gallery của điểm kNN (data/gallery.py); None = tìm chính xác
     t_out: str | None = None  # nhóm danh sách T-out của OODD (configs/oodd_t_out.json); None = theo tên benchmark
     backbone: str = ""
@@ -57,7 +57,7 @@ class Benchmark:
         local = data_root() / self.features
         path = hub.feature_file(self.features, local)
         if path is None:
-            raise FileNotFoundError(f"thiếu {local}: chạy `py scripts/download_data.py` hoặc bật CURE_HF_AUTO")
+            raise FileNotFoundError(f"thiếu {local}: đặt file vào {data_root()} (đổi bằng CURE_FEATURES) hoặc bật CURE_HF_AUTO=1")
         return np.load(path)
 
     def array(self, key: str):
@@ -89,7 +89,7 @@ class Benchmark:
         a = self.array(f"{self.split['source']}_{kind}")
         return None if a is None else a[idx]
 
-    # Dữ liệu ID dùng để "fit" các phương pháp (ko bao giờ nằm trong luồng).
+    # Dữ liệu ID dùng để "fit" các phương pháp (không bao giờ nằm trong luồng).
     @cached_property
     def shards(self):
         from .gallery import Shards
@@ -97,7 +97,7 @@ class Benchmark:
             return None
         feats = sorted(data_root().glob(self.gallery_shards))
         if not feats:
-            raise FileNotFoundError(f"ko thấy mảnh gallery {data_root() / self.gallery_shards}")
+            raise FileNotFoundError(f"không thấy mảnh gallery {data_root() / self.gallery_shards}")
         labels = sorted(p.with_name(p.name.replace("feats", "labels")) for p in feats)
         return Shards(feats, [p for p in labels if p.exists()])
 
@@ -105,7 +105,7 @@ class Benchmark:
     def train_feats(self):
         if self.gallery_shards:
             raise RuntimeError(f"{self.name}: gallery theo mảnh ({self.shards.size} x {self.shards.dim}), "
-                               "ko nạp cả vào RAM; dùng bench.knn hoặc bench.shards")
+                               "không nạp cả vào RAM; dùng bench.knn hoặc bench.shards")
         return self._part("gallery", "feats")
 
     @cached_property
@@ -194,7 +194,7 @@ class Stream:
     id_idx: np.ndarray
     ood_idx: np.ndarray
     perm: np.ndarray
-    cache: dict = field(default_factory=dict)  # đại lượng dùng chung giữa các phương pháp (vd điểm kNN)
+    cache: dict = field(default_factory=dict)  # đại lượng dùng chung giữa các phương pháp (ví dụ điểm kNN)
 
     def _gather(self, kind: str):
         src = self.bench.split["source"] if self.bench.split else self.bench.id_test
