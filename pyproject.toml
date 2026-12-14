@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cure-ood"
 version = "0.1.0"
-description = "CURE: Dynamic Memory Curation via Retroactive Eviction for Test-Time OOD Detection"
+description = "CURE: Dynamic memory curation via retroactive eviction for test-time out-of-distribution detection"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
