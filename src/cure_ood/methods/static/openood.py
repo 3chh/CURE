@@ -97,7 +97,7 @@ class OpenOODMethod(Method):
         for i, hp in enumerate(combos):
             self.pp.set_hyperparam(hp)
             c_id, c_ood = self.conf(id_val), self.conf(ood_val)
-            # compute_all_metrics của OpenOOD: OOD là lớp dương với điểm -conf. Tổ hợp ra NaN (vd ViM dim = 1000 với
+            # compute_all_metrics của OpenOOD: OOD là lớp dương với điểm -conf. Tổ hợp ra NaN (ví dụ ViM dim = 1000 với
             # đặc trưng 512 chiều) thì `auroc > max_auroc` của bản gốc luôn sai, tức bị bỏ qua: làm y như vậy.
             conf = -np.r_[c_id, c_ood]
             auroc = roc_auc_score(np.r_[np.zeros(len(c_id)), np.ones(len(c_ood))], conf) if np.isfinite(conf).all() else np.nan

@@ -86,7 +86,7 @@ def train(cfg: dict, run_dir: Path, device: str | None = None, fresh: bool = Fal
     spec = build_model(model_cfg.pop("name"), num_classes, data, **model_cfg)
     model = spec.module.to(dev)
     feat_dim = model.fc.in_features
-    train_set = make_set(rows, None, data["cache"])  # transform gán theo từng giai đoạn để ko giải mã ảnh lại
+    train_set = make_set(rows, None, data["cache"])  # transform gán theo từng giai đoạn để không giải mã ảnh lại
     loader_kw = {"num_workers": data["num_workers"], "pin_memory": dev.type == "cuda"}
     val_loader = None
     if data["val"]:
@@ -154,7 +154,7 @@ def train(cfg: dict, run_dir: Path, device: str | None = None, fresh: bool = Fal
                 if final and rec["val_acc"] >= best_acc:  # >= như BaseRecorder của OpenOOD: hòa thì lấy epoch sau
                     best_acc = rec["val_acc"]
                     torch.save(model.state_dict(), run_dir / "best.ckpt")
-            # Lưu trạng thái trước nhật ký: bị ngắt giữa hai bước thì epoch chạy lại ko bị ghi hai dòng.
+            # Lưu trạng thái trước nhật ký: bị ngắt giữa hai bước thì epoch chạy lại không bị ghi hai dòng.
             _save({"stage": s, "epoch": epoch, "model": model.state_dict(), "objective": objective.state_dict(),
                    "optimizer": optimizer.state_dict(), "scaler": scaler.state_dict(), "best_acc": best_acc}, state_path)
             with log_path.open("a", encoding="utf-8") as f:

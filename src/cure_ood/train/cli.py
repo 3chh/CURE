@@ -27,13 +27,13 @@ def apply_override(cfg: dict, item: str) -> None:
     node[int(last) if isinstance(node, list) else last] = yaml.safe_load(value)
 
 def main(argv=None):
-    sys.stdout.reconfigure(encoding="utf-8")  # console Windows mặc định ko in được tiếng Việt
+    sys.stdout.reconfigure(encoding="utf-8")  # console Windows mặc định không in được tiếng Việt
     ap = argparse.ArgumentParser(prog="cure-ood train", description="Train an ID backbone.")
     ap.add_argument("config", help="tên trong configs/train/ hoặc đường dẫn .yaml")
     ap.add_argument("--device")
     ap.add_argument("--output", type=Path, default=OUTPUT_DIR, help="thư mục gốc; run ghi vào <output>/<run>/")
     ap.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
-                    help="ghi đè cấu hình, vd --set data.subsample=2000 --set stages.0.epochs=1")
+                    help="ghi đè cấu hình, ví dụ --set data.subsample=2000 --set stages.0.epochs=1")
     ap.add_argument("--fresh", action="store_true", help="bỏ trạng thái cũ thay vì chạy tiếp")
     ap.add_argument("--select-k", action="store_true", help="sau khi đã trích đặc trưng: chọn K bằng APS cho benchmark")
     args = ap.parse_args(argv)
@@ -42,7 +42,7 @@ def main(argv=None):
         apply_override(cfg, item)
     run = cfg["run"]
 
-    from .export import select_k_into, write_configs  # nhập muộn để --help ko phải nạp torch
+    from .export import select_k_into, write_configs  # nhập muộn để --help không phải nạp torch
     if args.select_k:
         print(f"{run}: k = {select_k_into(BENCH_DIR / f'{run}.yaml')}")
         return

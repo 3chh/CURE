@@ -25,12 +25,12 @@ def informative_gallery(bench, allow_approx=False):
     if path is not None:
         d = np.load(path)
         return d["activation_log"], d["idx"], "5-crop"
-    if not bench.has_logits:  # vd DINOv2: ko có MSP để xếp nên dùng cả gallery (fit đặt ALPHA = 1)
+    if not bench.has_logits:  # ví dụ DINOv2: không có MSP để xếp nên dùng cả gallery (fit đặt ALPHA = 1)
         return official.normalizer(bench.train_feats).astype(np.float32), np.arange(len(bench.train_feats)), "full"
     if bench.split is None and not allow_approx:
-        # Lặng lẽ xấp xỉ sẽ cho số OODD khác bảng chính mà ko ai biết: buộc tải hoặc dựng file.
-        raise FileNotFoundError(f"thiếu {name}: chạy `py scripts/download_data.py oodd` hoặc "
-                                f"`py scripts/build_oodd_gallery.py {bench.name}`, hoặc đặt gallery: approx")
+        # Lặng lẽ xấp xỉ sẽ cho số OODD khác bảng chính mà không ai biết: buộc có file hoặc chọn approx tường minh.
+        raise FileNotFoundError(f"thiếu {name}: đặt file vào {data_root()} (đổi bằng CURE_FEATURES) "
+                                f"hoặc bật CURE_HF_AUTO=1, hoặc đặt gallery: approx")
     msp = torch.softmax(torch.as_tensor(bench.train_logits, dtype=torch.float32), 1).max(1).values
     idx = official.informative_order(msp, torch.as_tensor(bench.train_labels))
     return official.normalizer(bench.train_feats).astype(np.float32), idx, "1-view"
@@ -51,20 +51,20 @@ class OODD(Method):
 
     def supports(self, bench):
         if self.t_out and not t_out_lists(bench):
-            return "ko có danh sách T-out chính thức khớp với file đặc trưng (khai báo t_out trong config benchmark)"
+            return "không có danh sách T-out chính thức khớp với file đặc trưng (khai báo t_out trong config benchmark)"
         return super().supports(bench)
 
     def aux(self, domain):
         if not self.t_out:
             return None
         if domain not in self.t_out_index:
-            raise KeyError(f"OODD T-out: ko có danh sách cho {self.bench.name}/{domain}")
+            raise KeyError(f"OODD T-out: không có danh sách cho {self.bench.name}/{domain}")
         spec = self.t_out_index[domain]
         return official.normalizer(self.bench.array(f"{spec['set']}_feats")[spec["idx"]]).astype(np.float32)
 
     def score(self, stream):
         feats = official.normalizer(stream.feats).astype(np.float32)
-        # Code gốc dùng self.K cho T-out nhưng ko gán ở cấu hình mặc định (sẽ lỗi); ta dùng K1.
+        # Code gốc dùng self.K cho T-out nhưng không gán ở cấu hình mặc định (sẽ lỗi); ta dùng K1.
         s, trace = official.conf_postprocess(self.activation_log, self.idx, feats, self.K1, self.K2, self.alpha,
                                              self.queue_size, self.batch, self.aux(stream.domain), K_prior=self.K1)
         return Output(-s, trace)
@@ -121,6 +121,5 @@ class AgeExpiryQueue(Method):
 
     def score(self, stream):
         ctx = knn_context(stream)
-        r = run_memory(stream.x, ctx.b, ctx.passes, ctx.shadow, batch=self.batch, capacity=self.capacity,
-                       k_mem=self.k_mem, ttl=self.ttl)
+        r = run_memory(stream.x, ctx.b, batch=self.batch, capacity=self.capacity, k_mem=self.k_mem, ttl=self.ttl)
         return Output(r.scores, r.trace)

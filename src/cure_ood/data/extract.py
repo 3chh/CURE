@@ -32,14 +32,14 @@ def load_rows(imglist: str | Path, image_root: Path, roots: dict[str, Path] | No
         rows = [r for r in rows if not (r[0] in seen or seen.add(r[0]))]
     if subsample is not None:  # cùng công thức với bản trích gốc để ra đúng tập con
         rows = [rows[i] for i in np.random.default_rng(seed).permutation(len(rows))[:subsample]]
-    # Tiền tố dài nhất thắng, để vd `texture/` lấy từ thư mục ảnh cổ điển trong benchmark ImageNet.
+    # Tiền tố dài nhất thắng, để ví dụ `texture/` lấy từ thư mục ảnh cổ điển trong benchmark ImageNet.
     prefixes = sorted((roots or {}).items(), key=lambda kv: -len(kv[0]))
     out = [(next((d for p, d in prefixes if rel.startswith(p)), image_root) / rel, lab) for rel, lab in rows]
     missing = [p for p, _ in out if not p.exists()]
     if missing and not skip_missing:
-        raise FileNotFoundError(f"{imglist}: thiếu {len(missing)}/{len(out)} ảnh, vd {missing[0]}")
+        raise FileNotFoundError(f"{imglist}: thiếu {len(missing)}/{len(out)} ảnh, ví dụ {missing[0]}")
     if missing:
-        print(f"{Path(imglist).name}: bỏ {len(missing)}/{len(out)} ảnh thiếu, vd {missing[0]}", flush=True)
+        print(f"{Path(imglist).name}: bỏ {len(missing)}/{len(out)} ảnh thiếu, ví dụ {missing[0]}", flush=True)
         miss = set(missing)
         out = [r for r in out if r[0] not in miss]
     return out
@@ -108,7 +108,7 @@ def run(cfg: dict, image_root: str | None = None, out: str | None = None, device
                        cfg.get("batch_size", 256), cfg.get("num_workers", 0))
 
 def main(argv=None):
-    sys.stdout.reconfigure(encoding="utf-8")  # console Windows mặc định ko in được tiếng Việt
+    sys.stdout.reconfigure(encoding="utf-8")  # console Windows mặc định không in được tiếng Việt
     ap = argparse.ArgumentParser(description="Extract frozen embeddings.")
     ap.add_argument("config", help="tên trong configs/extract/ hoặc đường dẫn .yaml")
     ap.add_argument("--image-root", help="ghi đè thư mục ảnh chính của cấu hình")

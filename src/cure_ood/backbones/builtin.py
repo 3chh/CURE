@@ -84,8 +84,8 @@ def resnet50_in1k(checkpoint, device, amp: bool = True) -> Backbone:
 @register_backbone("dinov2_vitb14")
 def dinov2_vitb14(checkpoint, device) -> Backbone:
     if checkpoint is not None:
-        raise ValueError("dinov2_vitb14 lấy trọng số từ torch.hub, ko nhận checkpoint")
-    # Ghi rõ nhánh `main` để torch.hub dùng cache mà ko phải hỏi GitHub nhánh mặc định.
+        raise ValueError("dinov2_vitb14 lấy trọng số từ torch.hub, không nhận checkpoint")
+    # Ghi rõ nhánh `main` để torch.hub dùng cache mà không phải hỏi GitHub nhánh mặc định.
     model = torch.hub.load("facebookresearch/dinov2:main", "dinov2_vitb14")
     dtype = torch.float16 if device.type == "cuda" else torch.float32  # CPU chạy fp16 chậm và kém hỗ trợ
     model = model.eval().to(device, dtype)

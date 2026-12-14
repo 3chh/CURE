@@ -1,5 +1,5 @@
 name: r61_mobilenetv2_s2
-description: CIFAR-10, MobileNetV2 Seed 2 self-trained
+description: CIFAR-10, self-trained mobilenetv2_32x32, run r61_mobilenetv2_s2
 backbone: mobilenetv2_32x32 (r61_mobilenetv2_s2)
 features: r61_mobilenetv2_s2.npz
 k: 10

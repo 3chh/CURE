@@ -1,5 +1,5 @@
 name: r61_resnet20_s1
-description: CIFAR-10, official OpenOOD v1.5 ResNet18 checkpoint | self-trained backbone, run r61_resnet20_s1
+description: CIFAR-10, self-trained resnet20_32x32, run r61_resnet20_s1
 backbone: resnet20_32x32 (r61_resnet20_s1)
 features: r61_resnet20_s1.npz
 k: 10

@@ -29,7 +29,8 @@ def write_configs(cfg: dict, spec: ModelSpec, checkpoint: Path, extract_dir: Pat
     template = export["benchmark"]
     bench = dict(yaml.safe_load((bench_dir / f"{template}.yaml").read_text(encoding="utf-8"))
                  if isinstance(template, str) else template)
-    bench.update(name=run, description=f"{bench.get('description', '')} | backbone tự huấn luyện, run {run}".lstrip(" |"),
+    dataset = bench.get("description", "").split(",")[0].strip()  # mô tả mẫu mở đầu bằng tên tập ID
+    bench.update(name=run, description=", ".join(filter(None, [dataset, f"self-trained {spec.backbone}", f"run {run}"])),
                  backbone=f"{spec.backbone} ({run})", features=f"{run}.npz")
     return (_dump(extract_dir / f"{run}.yaml", header, extract),
             _dump(bench_dir / f"{run}.yaml", f"{header}; k lấy từ mẫu, chọn lại bằng --select-k sau khi trích", bench))

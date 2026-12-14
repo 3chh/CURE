@@ -23,7 +23,7 @@ class RTLPlus(Method):
         X, n = stream.feats, len(stream)
         step = self.batch or n
         out = np.empty(n)
-        with warnings.catch_warnings():  # code gốc ko đặt max_iter; alpha = 1e-5 thường ko hội tụ hẳn
+        with warnings.catch_warnings():  # code gốc không đặt max_iter; alpha = 1e-5 thường không hội tụ hẳn
             warnings.simplefilter("ignore", ConvergenceWarning)
             for s in range(0, n, step):
                 out[s:s + step] = RTL_OOD().reranking(X[s:s + step], y0[s:s + step].reshape(-1, 1), self.percent,
