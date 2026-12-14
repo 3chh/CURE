@@ -1,17 +1,14 @@
-# CURE: Dynamic Memory Curation via Retroactive Eviction for Test-Time OOD Detection
+# CURE: Dynamic memory curation via retroactive eviction for test-time out-of-distribution detection
 
-Test-time out-of-distribution (OOD) detection models maintain a deployment memory to adapt to distribution shifts. Standard test-time approaches admit samples immediately upon arrival, risking self-poisoning when ID false alarms contaminate memory.
+Test-time out-of-distribution (OOD) detectors that keep a memory of recent anomalies can exploit anomalies that recur in a stream, but storing false alarms distorts later scores (self-poisoning).
 
-CURE resolves self-poisoning by decoupling immediate scoring from delayed memory admission. Arrivals are scored via a frozen static detector and held in a non-scoring quarantine buffer. A label-free Beta-Binomial witness test under false discovery rate control (cohort e-BH for batches, anytime e-LOND for online streams) certifies true anomalies into the Curated Dynamic Memory (CDM) and retroactively evicts uncertified false alarms. Scoring combines the static baseline with memory affinity via Cauchy combination, falling back to static detection whenever the CDM is empty.
+CURE separates collecting evidence about an arrival from letting it affect scores. Every arrival is scored by a frozen static detector and also enters a non-scoring audit queue. After a fixed number of later arrivals, a label-free Beta-Binomial witness test with e-value certification (cohort e-BH for batches, e-LOND for single-sample streams) decides whether the candidate enters the Curated Dynamic Memory (CDM) or is evicted. The static rank and the memory rank are combined with a calibrated Cauchy rule, and the score falls back to the static detector whenever the CDM is empty.
 
-Full methodology, theoretical guarantees, and empirical analyses are documented in [CURE.pdf](CURE.pdf).
+The method, guarantees, and full experiments are described in the thesis, [CURE.pdf](CURE.pdf).
 
-## Thesis Benchmark Summary
+## Main result
 
-Across 81 evaluation groups and 810 ten-seed deployment streams on OpenOOD v1.5 benchmarks (CIFAR-10, CIFAR-100, and ImageNet-200):
-- **Detection Quality**: 93.19% AUROC, 24.02% FPR95
-- **Harm Control**: 0/81 groups harmed (no group loses more than 0.5 pp AUROC against the static kNN reference; worst group −0.44 pp)
-- **Memory Integrity**: 4.83% micro DCR (Dynamic Contamination Rate)
+On OpenOOD v1.5 (CIFAR-10, CIFAR-100, ImageNet-200), over 81 evaluation groups and 810 streams (10 seeds), CURE reaches 93.19% AUROC and 24.02% FPR95, against 90.89% and 29.44% for static kNN. No group mean loses more than 0.50 pp AUROC relative to static kNN (worst group −0.44 pp), and the pooled share of ID samples in active memory (micro DCR) is 4.83%.
 
 ## Installation
 
@@ -20,71 +17,69 @@ git clone https://github.com/3chh/CURE.git
 cd CURE
 pip install -e .
 
-# Optional dependencies:
-pip install -e ".[extract]"  # Feature extraction from images (pillow)
-pip install -e ".[edge]"     # Approximate gallery search (faiss-cpu)
+# Optional extras
+pip install -e ".[extract]"  # feature extraction from images (pillow)
+pip install -e ".[edge]"     # approximate gallery search (faiss-cpu)
 ```
 
-Python ≥ 3.10 and PyTorch ≥ 2.3 are supported across Linux, macOS, and Windows. CURE, kNN, and the test-time baselines run on CPU or CUDA; the post-hoc baselines vendored from OpenOOD (MSP, Energy, ViM, ...) require a CUDA GPU.
+Requires Python 3.10+ and PyTorch 2.3+ on Linux, macOS, or Windows. CURE, kNN, and the test-time baselines run on CPU or CUDA; the post-hoc baselines taken from OpenOOD (MSP, Energy, ViM, and others) need a CUDA GPU.
 
-## Data & Hugging Face Auto-Download
+## Data and checkpoints
 
-Pre-extracted feature files and model checkpoints are hosted on Hugging Face Hub (`3chh/cure-data`, `3chh/cure-checkpoints`). When a required file is missing locally, CURE downloads it automatically to `HF_HOME`:
+Pre-extracted features and model checkpoints are hosted on the Hugging Face Hub (`3chh/cure-data`, `3chh/cure-checkpoints`). A missing file is downloaded to `HF_HOME` on first use:
 
 ```bash
-export HF_TOKEN=hf_...  # Set your Hugging Face read-only token
+export HF_TOKEN=hf_...  # read-only Hugging Face token
 ```
 
-Automatic downloading is enabled by default (`CURE_HF_AUTO=1`). Set `CURE_HF_AUTO=0` to work strictly offline.
+Downloading is on by default (`CURE_HF_AUTO=1`). Set `CURE_HF_AUTO=0` to work offline with files placed in `data/features/` (or the folder given by `CURE_FEATURES`).
 
-## Quickstart
+## Usage
 
-### Command-Line Interface
+### Command line
 
 ```bash
-cure-ood list                  # List registered methods and benchmarks
-cure-ood run quick             # Single-stream smoke test (~1 minute)
-cure-ood run master10_81       # Thesis main table: 81 groups x 10 seeds = 810 streams
-cure-ood report master10_81    # Generate Markdown report and summary JSON
+cure-ood list                  # registered methods and benchmarks
+cure-ood run quick             # single-stream smoke test (about 1 minute)
+cure-ood run master10_81       # main table: 81 groups x 10 seeds = 810 streams
+cure-ood report master10_81    # Markdown report and summary JSON
 ```
 
-### Python API
+### Python
 
 ```python
 from cure_ood.data import Benchmark
 from cure_ood.methods import build
 from cure_ood.eval.metrics import detection_metrics
 
-# Load benchmark and construct evaluation stream
 bench = Benchmark.load("cifar10")
 stream = bench.stream("svhn", pi=0.20, seed=0)
 
-# Evaluate CURE detector
 cure = build("cure").fit(bench)
 output = cure.score(stream)
 metrics = detection_metrics(stream.y, output.scores)
 print(f"AUROC: {metrics['auroc']*100:.2f}%, FPR95: {metrics['fpr95']*100:.2f}%")
 
-# Streaming session (batch-by-batch deployment)
+# Batch-by-batch deployment
 session = build("cure", batch=128).fit(bench).session()
 step_output = session.step(stream.feats[:128])
 ```
 
-## Repository Structure
+## Repository structure
 
 ```
 CURE/
-├── CURE.pdf               # Full thesis
-├── checkpoints/           # Trained model checkpoints (e.g. ResNet-20 CIFAR-10)
-├── configs/               # Benchmark, experiment, and training configurations
-│   ├── benchmarks/        # Dataset definitions and APS K* specifications
-│   ├── experiments/       # Evaluation protocols (main, ablation, realtime)
-│   ├── extract/           # Feature extraction parameters
-│   ├── train/             # Backbone training pipelines
-│   └── oodd_t_out.json    # OODD official T-out mappings
+├── CURE.pdf               # thesis
+├── checkpoints/           # trained checkpoints (ResNet-20 on CIFAR-10)
+├── configs/
+│   ├── benchmarks/        # dataset definitions and kNN K settings
+│   ├── experiments/       # evaluation protocols (main, ablation, realtime, ...)
+│   ├── extract/           # feature extraction settings
+│   ├── train/             # backbone training settings
+│   └── oodd_t_out.json    # OODD official T-out values
 ├── notebooks/
-│   └── EDA_Benchmark_OpenOOD.ipynb  # Benchmark exploratory data analysis
-├── papers/                # Literature review spreadsheet & 56 reference PDFs
+│   └── EDA_Benchmark_OpenOOD.ipynb
+├── papers/                # literature review spreadsheet and 56 reference PDFs
 └── src/
-    └── cure_ood/          # Core package: ops, stats, data, methods, eval, cli
+    └── cure_ood/          # package: ops, stats, data, methods, eval, cli
 ```
